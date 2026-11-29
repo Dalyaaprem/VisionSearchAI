@@ -25,8 +25,8 @@ DATASET_ROOT = BASE_DIR / "dataset" / "images" / "caltech-101"
 
 DATASET_DIR = DATASET_ROOT / "101_ObjectCategories"
 
-DATASET_URL = "https://data.caltech.edu/records/mzrjq-6wc02/files/caltech-101.zip"
 
+DATASET_URL = "https://huggingface.co/datasets/HuggingFaceM4/Caltech-101/resolve/main/caltech-101.zip"
 
 @st.cache_resource
 def ensure_dataset():
