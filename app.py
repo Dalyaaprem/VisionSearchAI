@@ -1,3 +1,8 @@
+
+import shutil
+import tarfile
+import urllib.request
+import zipfile
 import streamlit as st
 import numpy as np
 
@@ -16,6 +21,43 @@ from tensorflow.keras.utils import img_to_array
 
 BASE_DIR = Path(__file__).resolve().parent
 FEATURES_FILE = BASE_DIR / "image_features.npz"
+DATASET_ROOT = BASE_DIR / "dataset" / "images" / "caltech-101"
+
+DATASET_DIR = DATASET_ROOT / "101_ObjectCategories"
+
+DATASET_URL = "https://data.caltech.edu/records/mzrjq-6wc02/files/caltech-101.zip"
+
+
+@st.cache_resource
+def ensure_dataset():
+
+    if DATASET_DIR.exists() and any(DATASET_DIR.rglob("*.jpg")):
+        return
+
+    DATASET_ROOT.mkdir(parents=True, exist_ok=True)
+
+    zip_path = BASE_DIR / "caltech-101.zip"
+
+    urllib.request.urlretrieve(DATASET_URL, zip_path)
+
+    with zipfile.ZipFile(zip_path, "r") as archive:
+        archive.extractall(DATASET_ROOT)
+
+    compressed_folder = DATASET_ROOT / "caltech-101"
+
+    for archive_path in compressed_folder.glob("*.gz"):
+
+        with tarfile.open(archive_path, "r:gz") as archive:
+            archive.extractall(DATASET_ROOT)
+
+    shutil.rmtree(compressed_folder, ignore_errors=True)
+
+    zip_path.unlink(missing_ok=True)
+
+    if not DATASET_DIR.exists():
+        raise FileNotFoundError(
+            "Caltech-101 images were not extracted correctly."
+        )
 
 st.set_page_config(
     page_title="VisionSearchAI",
@@ -23,7 +65,11 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed"
 )
-
+with st.spinner(
+    "Preparing Caltech-101 dataset... "
+    "This may take a few minutes on the first launch."
+):
+    ensure_dataset()
 
 # ==========================================
 # 2. PROFESSIONAL DESIGN
