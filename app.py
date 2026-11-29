@@ -336,41 +336,64 @@ if uploaded_files:
 
                 features, image_paths = load_features()
 
+                
                 # Find existing dataset images
                 valid_indices = []
+                database_paths = []
                 seen_paths = set()
 
+                # Build an image lookup from the downloaded dataset
+                dataset_image_lookup = {}
+
+                for candidate in DATASET_ROOT.rglob("*"):
+                    if candidate.is_file() and candidate.suffix.lower() in {
+                        ".jpg", ".jpeg", ".png"
+                    }:
+                        key = (
+                            candidate.parent.name.casefold(),
+                            candidate.name.casefold()
+                        )
+                        dataset_image_lookup[key] = candidate
+
+                # Match saved features with actual dataset images
                 for index, raw_path in enumerate(image_paths):
 
-                    path = Path(str(raw_path))
+                    # Convert Windows paths to Linux-compatible paths
+                    normalized_path = str(raw_path).replace("\\", "/")
+                    saved_path = Path(normalized_path)
 
-                    if not path.is_absolute():
-                        path = BASE_DIR / path
+                    if saved_path.is_absolute():
+                        actual_path = saved_path
+                    else:
+                        actual_path = BASE_DIR / saved_path
 
-                    path = path.resolve()
+                    # Try the original path first
+                    if not actual_path.is_file():
 
-                    path_key = str(path).casefold()
+                        # Find the image using its category and filename
+                        key = (
+                            saved_path.parent.name.casefold(),
+                            saved_path.name.casefold()
+                        )
 
-                    if path.is_file() and path_key not in seen_paths:
+                        actual_path = dataset_image_lookup.get(key)
 
-                        seen_paths.add(path_key)
-                        valid_indices.append(index)
+                    if actual_path is not None and actual_path.is_file():
+
+                        path_key = str(actual_path.resolve()).casefold()
+
+                        if path_key not in seen_paths:
+                            seen_paths.add(path_key)
+                            valid_indices.append(index)
+                            database_paths.append(actual_path)
 
                 if not valid_indices:
-
                     raise ValueError(
-                        "No dataset images were found. "
-                        "Please check your saved image paths."
+                        "No matching dataset images were found. "
+                        "Please check the Caltech-101 dataset."
                     )
 
                 database_features = features[valid_indices]
-
-                database_paths = [
-                    Path(str(image_paths[i]))
-                    if Path(str(image_paths[i])).is_absolute()
-                    else BASE_DIR / str(image_paths[i])
-                    for i in valid_indices
-                ]
 
                 # Prepare all uploaded images
                 query_images = []
